@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="Long Screenshot Stitcher — combine multiple screenshots seamlessly in your browser with crop sliders, overlap alignment, zero uploads and no watermark.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Long Screenshot Stitcher">
+  <meta property="og:description" content="Combine screenshots vertically or horizontally with top/bottom crop, overlap alignment and PNG/WebP export — 100% local and watermark-free.">
+  <title>Long Screenshot Stitcher</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./stitch-core.js"></script>
+  <script defer src="./samples.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="6" y="3" width="12" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M3 12h3m3 0h2m2 0h2m3 0h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-text">
+          <strong id="appTitle" data-ui="appTitle">Long Screenshot Stitcher</strong>
+          <small class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> · by TaiOne</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="import-bar">
+          <input id="fileInput" type="file" accept="image/*" multiple hidden>
+          <button id="addImages" type="button" class="btn-soft">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            <span data-ui="addImages">Add images</span>
+          </button>
+          <button id="loadDemo" type="button" class="btn-ghost" data-ui="loadDemo">Try demo</button>
+          <button id="clearAll" type="button" class="btn-danger-ghost" hidden data-ui="clearAll">Clear</button>
+        </div>
+
+        <section class="panel list-panel" aria-labelledby="listHeading">
+          <div class="panel-head">
+            <h2 id="listHeading" data-ui="listTitle">Order &amp; crop</h2>
+            <span id="itemCount" class="count-pill mono" dir="ltr">0</span>
+          </div>
+          <p class="panel-sub" id="dragHint" data-ui="dragHint" hidden>Drag to reorder or use arrows</p>
+          <div id="thumbList" class="thumb-list" role="list"></div>
+        </section>
+
+        <section id="inspector" class="panel inspector" aria-labelledby="inspectorHeading" hidden>
+          <div class="panel-head">
+            <h2 id="inspectorHeading" class="inspector-title">
+              <span id="selectedBadge" class="seq-badge mono" dir="ltr">#1</span>
+              <span id="selectedName" class="ellipsis">—</span>
+            </h2>
+            <button id="resetItem" type="button" class="btn-inline" data-ui="resetItem">Reset crop</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <label for="topCropRange" id="topCropLabel">Top crop</label>
+              <span id="topCropVal" class="mono value-readout" dir="ltr">0 px</span>
+            </div>
+            <div class="slider-row">
+              <button id="topCropDec" type="button" class="step-btn" aria-label="Decrease top crop">−</button>
+              <input id="topCropRange" type="range" min="0" max="300" value="0" step="1">
+              <button id="topCropInc" type="button" class="step-btn" aria-label="Increase top crop">+</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <label for="bottomCropRange" id="bottomCropLabel">Bottom crop</label>
+              <span id="bottomCropVal" class="mono value-readout" dir="ltr">0 px</span>
+            </div>
+            <div class="slider-row">
+              <button id="bottomCropDec" type="button" class="step-btn" aria-label="Decrease bottom crop">−</button>
+              <input id="bottomCropRange" type="range" min="0" max="300" value="0" step="1">
+              <button id="bottomCropInc" type="button" class="step-btn" aria-label="Increase bottom crop">+</button>
+            </div>
+          </div>
+
+          <div class="control-group overlap-group" id="overlapGroup">
+            <div class="control-label">
+              <label for="overlapRange" data-ui="overlap">Overlap with previous</label>
+              <span id="overlapVal" class="mono value-readout" dir="ltr">0 px</span>
+            </div>
+            <div class="slider-row" id="overlapControls">
+              <button id="overlapDec" type="button" class="step-btn" aria-label="Decrease overlap">−</button>
+              <input id="overlapRange" type="range" min="-200" max="300" value="0" step="1">
+              <button id="overlapInc" type="button" class="step-btn" aria-label="Increase overlap">+</button>
+            </div>
+            <p id="overlapAnchorNote" class="field-note" hidden data-ui="overlapFirst">First image is the anchor</p>
+            <div class="inspector-actions">
+              <button id="autoAlign" type="button" class="btn-ghost btn-sm" data-ui="autoAlign">Auto align</button>
+              <button id="autoAlignAll" type="button" class="btn-ghost btn-sm" data-ui="autoAlignAll">Auto align all</button>
+            </div>
+          </div>
+
+          <div class="apply-row">
+            <button id="applyAll" type="button" class="btn-soft btn-full" data-ui="applyAll">Apply crop to all</button>
+            <p class="field-note" data-ui="applyAllHint">Keeps the first image top and last image bottom intact.</p>
+          </div>
+        </section>
+      </aside>
+
+      <section class="stage" aria-label="Preview">
+        <div class="stage-bar">
+          <div class="segmented" role="group" aria-label="Orientation">
+            <button id="dirVertical" type="button" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="7" y="13" width="10" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              <span data-ui="dirVertical">Vertical</span>
+            </button>
+            <button id="dirHorizontal" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="8" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="7" width="8" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              <span data-ui="dirHorizontal">Horizontal</span>
+            </button>
+          </div>
+
+          <div class="stage-toggles">
+            <button id="toggleSeams" type="button" class="chip-btn" aria-pressed="true" data-ui="seams">Seam guides</button>
+            <button id="zoomToggle" type="button" class="chip-btn mono" aria-pressed="false">100%</button>
+          </div>
+        </div>
+
+        <div id="dropZone" class="canvas-viewport">
+          <div id="emptyState" class="empty-state">
+            <svg class="empty-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <rect x="14" y="8" width="36" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M10 32h44" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+              <rect x="14" y="34" width="36" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M22 19h14M22 45h20" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+            </svg>
+            <h1 data-ui="emptyTitle">Drop screenshots here to stitch</h1>
+            <p class="empty-sub" data-ui="emptySub">Reorder, crop repeated status or nav bars, fine-tune overlap, and export PNG or WebP.</p>
+            <div class="empty-actions">
+              <button id="emptyAdd" type="button" class="btn-primary" data-ui="addImages">Add images</button>
+              <button id="emptyDemo" type="button" class="btn-soft" data-ui="loadDemo">Try demo</button>
+            </div>
+            <p class="privacy-line" data-ui="privacyNote">100% local in your browser · Zero uploads · No watermark</p>
+          </div>
+
+          <div id="previewWrap" class="preview-wrap" hidden>
+            <div class="canvas-frame" id="canvasFrame">
+              <canvas id="previewCanvas"></canvas>
+              <div id="seamLayer" class="seam-layer"></div>
+            </div>
+          </div>
+
+          <div id="dropOverlay" class="drop-overlay" hidden>
+            <span data-ui="dropRelease">Release to add screenshots</span>
+          </div>
+        </div>
+
+        <div class="export-bar">
+          <div class="export-meta">
+            <span id="dimReadout" class="mono dim-readout" dir="ltr">0 × 0 px</span>
+            <small id="scaleNote" class="scale-note" hidden data-ui="downscaledNote">Auto-scaled for browser limit</small>
+          </div>
+          <div class="export-controls">
+            <select id="exportFormat" aria-label="Export format">
+              <option value="png">PNG</option>
+              <option value="webp">WebP</option>
+            </select>
+            <button id="exportBtn" type="button" class="btn-primary" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-ui="exportBtn">Export image</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-box">
+      <button id="shareTool" type="button" class="btn-soft btn-full">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l2.2-2.2a4.5 4.5 0 0 0-6.4-6.4L11 6.6M14 10a4.5 4.5 0 0 0-6.4 0l-2.2 2.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span data-ui="shareTool">Copy tool link</span>
+      </button>
+    </div>
+
+    <div class="dialog-section">
+      <h3 data-ui="tipsTitle">Quick tips</h3>
+      <p data-ui="tipsBody">Paste screenshots directly with Ctrl/⌘+V. Tap any dashed seam line on the preview to select and fine-tune that join. Exported files never include guide lines or watermarks.</p>
+    </div>
+
+    <div class="dialog-section prefs-section">
+      <h3 data-ui="prefsTitle">Export preferences</h3>
+      <div class="pref-row">
+        <label for="bgMode" data-ui="bgLabel">Canvas background</label>
+        <select id="bgMode">
+          <option value="white" data-ui="bgWhite">White</option>
+          <option value="transparent" data-ui="bgTransparent">Transparent (PNG)</option>
+          <option value="dark" data-ui="bgDark">Dark slate</option>
+        </select>
+      </div>
+      <div class="pref-row">
+        <label for="webpQuality" data-ui="webpQuality">WebP quality</label>
+        <div class="pref-slider">
+          <input id="webpQuality" type="range" min="60" max="100" step="2" value="92">
+          <span id="webpQualityVal" class="mono" dir="ltr">92%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="stitch-long.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=stitch-long&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden>Undo</button>
+  </div>
+</body>
+</html>
