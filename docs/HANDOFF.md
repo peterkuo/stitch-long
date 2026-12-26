@@ -72,3 +72,11 @@ node tools/catalog.mjs --add stitch-long
 - Beta 首版介面主要文字為 `zh-TW` / `en`（其餘語系回退英文）；轉正式版（移除 `Beta`）前再評估補齊全 18 語系介面文案與完成 5 角色黑盒假人驗貨（Persona QA）。
 - 自動對齊偵測針對有明確文字／UI 紋理的重疊區效果最佳；純色背景或動態透明浮層請配合滑桿手動微調。
 - 尚未在 iOS Safari / Android Chrome 實機驗證「加入主畫面」與大張數手機連截匯出記憶體表現。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T18:15:38.239Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/stitch-long（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/stitch-long/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs stitch-long --sync --queue` 投遞至 `webApps` 待合批收錄。
